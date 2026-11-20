@@ -1,0 +1,34 @@
+{
+  "categories": [
+    {
+      "name": "Документы",
+      "path": "%USERPROFILE%\\Organize\\Documents",
+      "extensions": [".pdf", ".doc", ".docx", ".txt", ".rtf", ".xlsx", ".pptx"]
+    },
+    {
+      "name": "Изображения",
+      "path": "%USERPROFILE%\\Organize\\Images",
+      "extensions": [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg"]
+    },
+    {
+      "name": "Видео",
+      "path": "%USERPROFILE%\\Organize\\Video",
+      "extensions": [".mp4", ".mkv", ".avi", ".mov", ".wmv"]
+    },
+    {
+      "name": "Архивы",
+      "path": "%USERPROFILE%\\Organize\\Archives",
+      "extensions": [".zip", ".rar", ".7z", ".tar", ".gz"]
+    },
+    {
+      "name": "Программы и ярлыки",
+      "path": "%USERPROFILE%\\Organize\\Shortcuts",
+      "extensions": [".lnk", ".exe", ".msi", ".bat", ".ps1"]
+    },
+    {
+      "name": "Прочее",
+      "path": "%USERPROFILE%\\Organize\\Other",
+      "extensions": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Local configuration and runtime files
+categories.json
+CategoryRouter.log
+
+# PowerShell / OS junk
+*.tmp
+*.bak
+Thumbs.db
+desktop.ini
+.DS_Store
