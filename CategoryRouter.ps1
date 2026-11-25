@@ -212,7 +212,7 @@ $categoryCombo.Location = New-Object System.Drawing.Point(500, 156)
 $categoryCombo.Size = New-Object System.Drawing.Size(280, 28)
 $categoryCombo.DropDownStyle = [System.Windows.Forms.ComboBoxStyle]::DropDownList
 $categoryCombo.DisplayMember = 'name'
-$categoryCombo.DataSource = @($script:Config.categories)
+$categoryCombo.DataSource = @($script:Config.categories | Sort-Object -Property name)
 if ($categoryCombo.Items.Count -gt 0) { $categoryCombo.SelectedIndex = 0 }
 $form.Controls.Add($categoryCombo)
 
@@ -239,6 +239,12 @@ $configButton.Location = New-Object System.Drawing.Point(500, 324)
 $configButton.Size = New-Object System.Drawing.Size(280, 32)
 $configButton.Text = 'Открыть categories.json'
 $form.Controls.Add($configButton)
+
+$clearButton = New-Object System.Windows.Forms.Button
+$clearButton.Location = New-Object System.Drawing.Point(500, 364)
+$clearButton.Size = New-Object System.Drawing.Size(280, 28)
+$clearButton.Text = 'Очистить список'
+$form.Controls.Add($clearButton)
 
 $logLabel = New-Object System.Windows.Forms.Label
 $logLabel.Location = New-Object System.Drawing.Point(16, 386)
@@ -342,6 +348,11 @@ $removeButton.Add_Click({
 
 $configButton.Add_Click({
     Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$($script:ConfigPath)`""
+})
+
+$clearButton.Add_Click({
+    $itemList.Items.Clear()
+    Write-Log -Message 'Список объектов очищен.'
 })
 
 Write-Log -Message "Запуск CategoryRouter. Конфиг: $($script:ConfigPath), категорий: $(@($script:Config.categories).Count)."
