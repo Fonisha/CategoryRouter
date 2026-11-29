@@ -1,10 +1,13 @@
-# Local configuration and runtime files
+# Local state
 categories.json
+settings.json
 CategoryRouter.log
 
-# PowerShell / OS junk
+# OS and editor leftovers
 *.tmp
 *.bak
+*.swp
 Thumbs.db
 desktop.ini
 .DS_Store
+.vscode/

@@ -3,27 +3,42 @@
     {
       "name": "Документы",
       "path": "%USERPROFILE%\\Organize\\Documents",
-      "extensions": [".pdf", ".doc", ".docx", ".txt", ".rtf", ".xlsx", ".pptx"]
+      "extensions": [".pdf", ".doc", ".docx", ".txt", ".rtf", ".odt", ".xls", ".xlsx", ".ppt", ".pptx"]
     },
     {
       "name": "Изображения",
       "path": "%USERPROFILE%\\Organize\\Images",
-      "extensions": [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg"]
+      "extensions": [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg", ".psd", ".raw"]
     },
     {
       "name": "Видео",
       "path": "%USERPROFILE%\\Organize\\Video",
-      "extensions": [".mp4", ".mkv", ".avi", ".mov", ".wmv"]
+      "extensions": [".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm"]
+    },
+    {
+      "name": "Музыка",
+      "path": "%USERPROFILE%\\Organize\\Music",
+      "extensions": [".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a"]
     },
     {
       "name": "Архивы",
       "path": "%USERPROFILE%\\Organize\\Archives",
-      "extensions": [".zip", ".rar", ".7z", ".tar", ".gz"]
+      "extensions": [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"]
+    },
+    {
+      "name": "Код и проекты",
+      "path": "%USERPROFILE%\\Organize\\Projects",
+      "extensions": [".ps1", ".bat", ".cmd", ".py", ".js", ".ts", ".cs", ".java", ".cpp", ".h", ".json", ".yaml", ".yml", ".sql", ".git", ".sln", ".csproj"]
     },
     {
       "name": "Программы и ярлыки",
       "path": "%USERPROFILE%\\Organize\\Shortcuts",
-      "extensions": [".lnk", ".exe", ".msi", ".bat", ".ps1"]
+      "extensions": [".lnk", ".exe", ".msi", ".appx", ".url"]
+    },
+    {
+      "name": "Книги",
+      "path": "%USERPROFILE%\\Organize\\Books",
+      "extensions": [".epub", ".mobi", ".azw3", ".fb2", ".djvu"]
     },
     {
       "name": "Прочее",
