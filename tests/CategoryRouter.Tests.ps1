@@ -1,43 +1,89 @@
-﻿<#
-    Minimal smoke tests: no external modules required.
-    Run with: powershell.exe -File .\tests\CategoryRouter.Tests.ps1
-#>
+﻿# Smoke and behaviour checks for CategoryRouter. No external modules required.
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$scriptPath = Join-Path $root 'CategoryRouter.ps1'
-$configPath = Join-Path $root 'categories.example.json'
+. (Join-Path $root 'lib\CategoryRouter.Core.ps1')
 
-# 1. The main script must parse without syntax errors.
-$tokens = $null
-$parseErrors = $null
-[System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$parseErrors) | Out-Null
-if ($parseErrors.Count -gt 0) {
-    throw "CategoryRouter.ps1 has $($parseErrors.Count) syntax error(s): $($parseErrors[0].Message)"
+function Assert-True {
+    param([bool]$Condition, [string]$Message)
+    if (-not $Condition) { throw $Message }
 }
-Write-Host '[OK] PowerShell script parses cleanly'
 
-# 2. Example config must be valid JSON with unique category names.
-$config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
-if (@($config.categories).Count -lt 1) { throw 'Config has no categories' }
-
-$names = @($config.categories | ForEach-Object { $_.name })
-if (@($names | Select-Object -Unique).Count -ne $names.Count) { throw 'Category names must be unique' }
-
-foreach ($category in $config.categories) {
-    if ([string]::IsNullOrWhiteSpace($category.name)) { throw 'Empty category name' }
-    if ([string]::IsNullOrWhiteSpace($category.path)) { throw "Empty path for category '$($category.name)'" }
+# Every script in the project must parse without syntax errors.
+$scripts = Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' -File
+foreach ($script in $scripts) {
+    $tokens = $null
+    $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+    Assert-True ($errors.Count -eq 0) "$($script.Name): $($errors[0].Message)"
 }
-Write-Host "[OK] Config is valid ($($names.Count) categories)"
+Write-Host "[OK] $($scripts.Count) PowerShell files parse cleanly"
 
-# 3. Every declared extension must start with a dot.
-foreach ($category in $config.categories) {
-    foreach ($extension in @($category.extensions)) {
-        if (-not $extension.StartsWith('.')) {
-            throw "Extension '$extension' in category '$($category.name)' must start with a dot"
-        }
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('categoryrouter-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+
+try {
+    # Config loading, creation from example and validation.
+    $configPath = Join-Path $tempRoot 'categories.json'
+    $examplePath = Join-Path $root 'categories.example.json'
+    $config = Get-CategoryConfig -Path $configPath -ExamplePath $examplePath
+    Assert-True (Test-Path -LiteralPath $configPath) 'Config was not created from the example'
+    Assert-True (@($config.categories).Count -ge 6) 'Unexpected category count'
+
+    $invalidPath = Join-Path $tempRoot 'invalid.json'
+    '{"categories":[{"name":"A","path":"C:\\tmp","extensions":[".txt"]},{"name":"A","path":"C:\\tmp2","extensions":[]}]}' |
+        Set-Content -LiteralPath $invalidPath -Encoding UTF8
+    $threw = $false
+    try { Get-CategoryConfig -Path $invalidPath -ExamplePath $examplePath | Out-Null } catch { $threw = $true }
+    Assert-True $threw 'Duplicate category names should be rejected'
+
+    $testConfig = [pscustomobject]@{
+        categories = @(
+            [pscustomobject]@{ name = 'Docs';  path = (Join-Path $tempRoot 'docs');  extensions = @('.txt', '.md') }
+            [pscustomobject]@{ name = 'Other'; path = (Join-Path $tempRoot 'other'); extensions = @() }
+        )
     }
+
+    # Collision-safe destination names.
+    New-Item -ItemType Directory -Path $testConfig.categories[0].path -Force | Out-Null
+    'occupied' | Set-Content -LiteralPath (Join-Path $testConfig.categories[0].path 'note.txt') -Encoding UTF8
+    $unique = Get-UniqueDestination -Directory $testConfig.categories[0].path -FileName 'note.txt'
+    Assert-True ((Split-Path -Leaf $unique) -eq 'note_1.txt') 'Collision suffix was not applied'
+
+    # Suggestions by extension.
+    $suggested = Get-CategorySuggestion -ItemPath (Join-Path $tempRoot 'readme.md') -Config $testConfig
+    Assert-True ($suggested.name -eq 'Docs') 'Extension suggestion failed'
+    Assert-True ($null -eq (Get-CategorySuggestion -ItemPath (Join-Path $tempRoot 'video.zzz') -Config $testConfig)) 'Unknown extension must not suggest a category'
+    Write-Host '[OK] Config validation, collision handling and suggestions'
+
+    # Dry run does not move anything; real run does; undo restores.
+    $source = Join-Path $tempRoot 'report.txt'
+    'payload' | Set-Content -LiteralPath $source -Encoding UTF8
+
+    $preview = Invoke-RouteItem -ItemPath $source -Category $testConfig.categories[0] -DryRun $true
+    Assert-True ($preview.Status -eq 'DryRun') 'Dry run status is wrong'
+    Assert-True (Test-Path -LiteralPath $source) 'Dry run must not move the file'
+
+    $moved = Invoke-RouteItem -ItemPath $source -Category $testConfig.categories[0] -DryRun $false
+    Assert-True ($moved.Status -eq 'Moved') 'Routing failed'
+    Assert-True (Test-Path -LiteralPath $moved.Destination) 'Destination file is missing'
+
+    $undone = Invoke-UndoRoute -Destination $moved.Destination -Source $source -RemoveEmptyDirectory $false
+    Assert-True (Test-Path -LiteralPath $undone.RestoredPath) 'Undo did not restore the file'
+
+    # Extension filter blocks incompatible files.
+    $binary = Join-Path $tempRoot 'image.bin'
+    'data' | Set-Content -LiteralPath $binary -Encoding UTF8
+    $skipped = Invoke-RouteItem -ItemPath $binary -Category $testConfig.categories[0] -DryRun $false
+    Assert-True ($skipped.Status -eq 'Skipped') 'Incompatible extension should be skipped'
+    Write-Host '[OK] Route, dry-run, undo and extension filter'
+
+    # Size formatting returns a readable unit.
+    $formatted = Format-ItemSize -Bytes 1536
+    Assert-True ($formatted -like '*КБ*') "Unexpected size format: $formatted"
+    Write-Host '[OK] Size formatting'
+} finally {
+    Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
-Write-Host '[OK] All extensions are well formed'
 
 Write-Host 'All checks passed.'
